@@ -3,70 +3,65 @@ package com.sandesh.glowkeys.render
 import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PathMeasure
 import android.graphics.RectF
-import android.graphics.Shader
 
 /** Bent glass tubes with a white-hot core, a coloured halo, and dark electrode caps joined by wire. */
-class NeonStyle(private val dark: Boolean, private val accent: Int = Color.rgb(0, 102, 255)) : KeyboardStyle {
-    override val name = if (dark) "Neon Glow dark" else "Neon Glow light"
+class NeonStyle(private val dark: Boolean, private val accent: Int, private val aurora: Boolean = false) : KeyboardStyle {
     override val bleedDp = 11f
-    override val sinkDp = 0f
+    override val popupLit = true
+    override val usesSlots = aurora
 
     private val cyan = mix(accent, Color.rgb(40, 200, 255), .72f)
+    private val top = if (aurora) Color.rgb(17, 11, 32) else if (dark) Color.rgb(9, 14, 27) else Color.rgb(243, 249, 255)
+    private val bottom = if (aurora) Color.rgb(6, 4, 14) else if (dark) Color.rgb(3, 5, 12) else Color.rgb(222, 237, 252)
 
-    private fun hue(role: KeyRole) = when (role) {
-        KeyRole.CHARACTER -> accent
-        KeyRole.ACTION -> if (dark) mix(accent, Color.rgb(150, 200, 255), .8f) else cyan
-        KeyRole.ENTER -> cyan
+    private fun hue(role: KeyRole, slot: Int) = when {
+        aurora && role != KeyRole.ACTION -> SWEEP[slot]
+        role == KeyRole.CHARACTER -> accent
+        role == KeyRole.ACTION -> if (aurora) Color.rgb(205, 196, 255) else if (dark) mix(accent, Color.rgb(150, 200, 255), .8f) else cyan
+        else -> cyan
     }
 
-    override fun background(canvas: Canvas, width: Float, height: Float) {
-        val (a, b) = if (dark) Color.rgb(9, 14, 27) to Color.rgb(3, 5, 12) else Color.rgb(243, 249, 255) to Color.rgb(222, 237, 252)
-        val p = Paint().apply { shader = LinearGradient(0f, 0f, 0f, height, a, b, Shader.TileMode.CLAMP) }
-        canvas.drawRect(0f, 0f, width, height, p)
-    }
+    override fun background(canvas: Canvas, width: Float, height: Float) = canvas.fillGradient(RectF(0f, 0f, width, height), 0f, top, bottom)
 
-    private fun radius(face: RectF, shape: KeyShape, d: Float) = if (shape == KeyShape.DISC) face.height() / 2 else 13f * d
-
-    override fun under(canvas: Canvas, face: RectF, role: KeyRole, shape: KeyShape, density: Float, pressed: Boolean) {
-        val r = radius(face, shape, density)
-        val hue = hue(role)
+    override fun under(canvas: Canvas, face: Face) {
+        val r = face.radius(13f)
+        val hue = hue(face.role, face.slot)
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        val tube = RectF(face).apply { inset(3f * density, 3f * density) }
+        val tube = RectF(face.rect).apply { inset(face.dp(3f), face.dp(3f)) }
         p.style = Paint.Style.STROKE
-        p.strokeWidth = (if (pressed) 9f else 6f) * density
-        p.maskFilter = BlurMaskFilter((if (pressed) 6f else 4.5f) * density, BlurMaskFilter.Blur.NORMAL)
-        p.color = alpha(hue, if (pressed) 1f else if (dark) .72f else .42f)
+        p.strokeWidth = face.dp(if (face.pressed) 9f else 6f)
+        p.maskFilter = BlurMaskFilter(face.dp(if (face.pressed) 6f else 4.5f), BlurMaskFilter.Blur.NORMAL)
+        p.color = alpha(hue, if (face.pressed) 1f else if (dark) .66f else .42f)
         canvas.drawRoundRect(tube, r, r, p)
         // Light spilling on to the panel inside the loop.
         p.style = Paint.Style.FILL
-        p.maskFilter = BlurMaskFilter(4f * density, BlurMaskFilter.Blur.NORMAL)
+        p.maskFilter = BlurMaskFilter(face.dp(4f), BlurMaskFilter.Blur.NORMAL)
         p.color = when {
-            pressed -> alpha(hue, .92f)
-            role == KeyRole.ENTER -> alpha(hue, if (dark) .55f else .5f)
-            dark -> alpha(hue, .2f)
-            else -> alpha(mix(hue, WHITE, .75f), .8f)
+            face.pressed -> alpha(if (aurora) mix(hue, BLACK, .12f) else hue, .94f)
+            face.role == KeyRole.ENTER -> alpha(hue, if (dark) .45f else .5f)
+            dark -> alpha(hue, .17f)
+            else -> alpha(mix(hue, WHITE, .78f), .8f)
         }
         canvas.drawRoundRect(tube, r, r, p)
     }
 
-    override fun body(canvas: Canvas, face: RectF, role: KeyRole, shape: KeyShape, density: Float, pressed: Boolean) {
-        val hue = hue(role)
-        val rect = RectF(face).apply { inset(3.4f * density, 3.4f * density) }
-        val r = (radius(face, shape, density) - 3.4f * density)
-        val ring = Path().apply { addRoundRect(rect, r, r, Path.Direction.CW) }
-        val measure = PathMeasure(ring, false)
+    override fun body(canvas: Canvas, face: Face) {
+        val hue = hue(face.role, face.slot)
+        val inset = face.dp(3.4f)
+        val rect = RectF(face.rect).apply { inset(inset, inset) }
+        val r = face.radius(13f) - inset
+        val measure = PathMeasure(Path().apply { addRoundRect(rect, r, r, Path.Direction.CW) }, false)
         val length = measure.length
         val pieces = when {
-            shape == KeyShape.DISC -> 4
-            face.width() > face.height() * 2 -> 2
+            face.shape == KeyShape.DISC -> 4
+            rect.width() > rect.height() * 2 -> 2
             else -> 1
         }
-        val gap = 8f * density
+        val gap = face.dp(9f)
         // Rotate the cuts so a single cut sits at the bottom centre and paired cuts top and bottom.
         val firstCut = distanceTo(measure, rect.centerX(), rect.bottom)
         val glass = Path()
@@ -77,44 +72,37 @@ class NeonStyle(private val dark: Boolean, private val accent: Int = Color.rgb(0
             val end = cut + length / pieces
             segment(measure, cut + gap / 2, end - gap / 2, glass)
             segment(measure, cut - gap / 2, cut + gap / 2, wire)
-            segment(measure, cut + gap / 2 - .8f * density, cut + gap / 2 + 2.6f * density, caps)
-            segment(measure, end - gap / 2 - 2.6f * density, end - gap / 2 + .8f * density, caps)
+            segment(measure, cut + gap / 2 - face.dp(2.2f), cut + gap / 2 + face.dp(1f), caps)
+            segment(measure, end - gap / 2 - face.dp(1f), end - gap / 2 + face.dp(2.2f), caps)
         }
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
-            strokeCap = Paint.Cap.ROUND
             strokeJoin = Paint.Join.ROUND
         }
-        fun stroke(path: Path, dp: Float, color: Int, blurDp: Float = 0f) {
-            p.strokeWidth = dp * density
+        fun stroke(path: Path, dp: Float, color: Int, blurDp: Float = 0f, cap: Paint.Cap = Paint.Cap.ROUND) {
+            p.strokeCap = cap
+            p.strokeWidth = face.dp(dp)
             p.color = color
-            p.maskFilter = if (blurDp > 0) BlurMaskFilter(blurDp * density, BlurMaskFilter.Blur.NORMAL) else null
+            p.maskFilter = if (blurDp > 0) BlurMaskFilter(face.dp(blurDp), BlurMaskFilter.Blur.NORMAL) else null
             canvas.drawPath(path, p)
         }
-        // Wire and electrode caps, with a faint rim so they still show on the dark panel.
-        stroke(wire, 2.2f, if (dark) Color.rgb(104, 126, 164) else Color.rgb(120, 140, 165))
-        stroke(wire, 1.3f, Color.rgb(20, 26, 38))
-        stroke(caps, 7.2f, if (dark) Color.rgb(104, 126, 164) else Color.rgb(96, 116, 142))
-        stroke(caps, 6.2f, Color.rgb(22, 28, 41))
         // Glass wall, inner gas, then the core.
-        stroke(glass, 5.4f, mix(hue, WHITE, if (dark) .3f else .1f).let { alpha(it, .95f) })
-        stroke(glass, 4.4f, if (dark) mix(hue, Color.BLACK, if (pressed) 0f else .3f) else mix(hue, WHITE, .3f))
-        stroke(glass, 2.6f, alpha(mix(hue, WHITE, .6f), 1f), .9f)
-        stroke(glass, if (pressed) 2.8f else 1.7f, WHITE)
+        stroke(glass, 5.4f, alpha(mix(hue, WHITE, if (dark) .3f else .1f), .95f))
+        stroke(glass, 4.4f, if (dark) mix(hue, BLACK, if (face.pressed) 0f else .3f) else mix(hue, WHITE, .3f))
+        stroke(glass, 2.6f, mix(hue, WHITE, .6f), .9f)
+        stroke(glass, if (face.pressed) 2.8f else 1.7f, WHITE)
+        // Solid sleeves over the tube ends, joined by a thin wire.
+        stroke(wire, 1.2f, if (dark) Color.rgb(70, 84, 112) else Color.rgb(62, 76, 100), cap = Paint.Cap.BUTT)
+        stroke(caps, 6.6f, if (dark) Color.rgb(84, 100, 132) else Color.rgb(38, 50, 72), cap = Paint.Cap.BUTT)
+        stroke(caps, 5.2f, if (dark) Color.rgb(30, 38, 56) else Color.rgb(58, 72, 98), cap = Paint.Cap.BUTT)
     }
 
     private fun distanceTo(m: PathMeasure, x: Float, y: Float): Float {
         val pos = FloatArray(2)
-        var best = 0f
-        var bestD = Float.MAX_VALUE
-        val steps = 720
-        for (i in 0 until steps) {
-            val at = m.length * i / steps
-            m.getPosTan(at, pos, null)
-            val d = (pos[0] - x) * (pos[0] - x) + (pos[1] - y) * (pos[1] - y)
-            if (d < bestD) { bestD = d; best = at }
+        return (0 until 720).map { m.length * it / 720 }.minBy {
+            m.getPosTan(it, pos, null)
+            (pos[0] - x) * (pos[0] - x) + (pos[1] - y) * (pos[1] - y)
         }
-        return best
     }
 
     /** Appends a stretch of a closed contour, wrapping past its start point. */
@@ -131,21 +119,36 @@ class NeonStyle(private val dark: Boolean, private val accent: Int = Color.rgb(0
     }
 
     override fun labelColor(role: KeyRole, pressed: Boolean) = when {
-        dark && !(pressed && role != KeyRole.CHARACTER) -> WHITE
-        pressed && role == KeyRole.CHARACTER -> WHITE
-        else -> Color.rgb(6, 26, 64)
+        aurora -> if (pressed) (if (role == KeyRole.CHARACTER) WHITE else NAVY) else WHITE
+        role == KeyRole.CHARACTER && pressed -> readableOn(accent)
+        dark && !pressed -> WHITE
+        else -> NAVY
     }
 
-    override fun labelGlow(role: KeyRole) = if (dark) alpha(hue(role), .9f) else 0
-    override val stripColor = if (dark) Color.rgb(226, 238, 255) else Color.rgb(6, 26, 64)
-    override val stripAccent = if (dark) cyan else mix(accent, Color.BLACK, .15f)
+    override fun labelGlow(role: KeyRole, slot: Int) = if (dark) alpha(hue(role, slot), .9f) else 0
 
-    /** A tube striking: two short dropouts, then steady. Under 170 ms and at most two dips. */
+    override val panel = if (dark) {
+        val glow = if (aurora) Color.rgb(190, 160, 255) else mix(cyan, WHITE, .15f)
+        PanelColors(top, mix(top, mix(accent, WHITE, .3f), .16f), Color.rgb(234, 242, 255), Color.rgb(154, 172, 204), glow, readableOn(glow))
+    } else {
+        val ink = mix(accent, BLACK, .15f)
+        PanelColors(Color.rgb(236, 245, 255), WHITE, NAVY, Color.rgb(74, 94, 128), ink, readableOn(ink))
+    }
+
+    /** A tube striking: two short dropouts, then steady. Under 130 ms and at most two dips. */
     override fun pressLevel(ms: Float) = when {
         ms < 34f -> 1f
         ms < 58f -> .3f
         ms < 100f -> .95f
         ms < 124f -> .55f
         else -> 1f
+    }
+
+    private companion object {
+        val NAVY = Color.rgb(6, 26, 64)
+        val SWEEP = intArrayOf(
+            Color.rgb(0, 190, 230), Color.rgb(38, 132, 255), Color.rgb(96, 92, 255),
+            Color.rgb(150, 70, 250), Color.rgb(206, 58, 220), Color.rgb(242, 60, 150),
+        )
     }
 }

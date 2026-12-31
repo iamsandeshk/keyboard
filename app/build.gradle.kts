@@ -13,8 +13,15 @@ android {
         applicationId = "com.sandesh.glowkeys"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1-preview"
+        versionCode = 2
+        versionName = "0.2"
+    }
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+        }
     }
     buildFeatures { compose = true }
     compileOptions {
@@ -28,7 +35,11 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)
+    implementation(libs.compose.material3)
     implementation(libs.activity.compose)
+    implementation(libs.lifecycle.runtime)
+    implementation(libs.savedstate)
+    implementation(libs.emoji.picker)
     implementation(libs.core.ktx)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
