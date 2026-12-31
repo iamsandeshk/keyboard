@@ -89,6 +89,7 @@ class KeyboardController(private val host: Host, val stores: Stores) {
     fun start(field: Field, restarting: Boolean) {
         this.field = field
         if (!restarting) {
+            keepNote()
             board = field.board
             panel = null
             capture = null
@@ -219,6 +220,13 @@ class KeyboardController(private val host: Host, val stores: Stores) {
         stores.notes.save(c.id, c.editor.text)
         closeCapture()
         panel = Panel.NOTES
+    }
+
+    /** Saves a half-written note when the keyboard goes away, so only the close button throws one out. */
+    fun keepNote() {
+        val c = capture as? Capture.NewNote ?: return
+        if (c.editor.text.isNotBlank()) stores.notes.save(c.id, c.editor.text)
+        closeCapture()
     }
 
     fun closeCapture() {

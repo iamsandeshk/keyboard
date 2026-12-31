@@ -104,6 +104,7 @@ class GlowKeysService : InputMethodService(), Host, LifecycleOwner, SavedStateRe
     override fun onFinishInputView(finishingInput: Boolean) {
         super.onFinishInputView(finishingInput)
         lifecycleRegistry.currentState = Lifecycle.State.CREATED
+        controller.keepNote()
         stores.learned.flush()
     }
 
