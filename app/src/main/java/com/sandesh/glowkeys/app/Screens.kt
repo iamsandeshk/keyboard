@@ -64,6 +64,7 @@ import com.sandesh.glowkeys.data.Stores
 import com.sandesh.glowkeys.ime.GlowIcon
 import com.sandesh.glowkeys.ime.IconButton
 import com.sandesh.glowkeys.ime.ThemeThumb
+import com.sandesh.glowkeys.render.Family
 import com.sandesh.glowkeys.render.KeyIcon
 import com.sandesh.glowkeys.render.Themes
 import kotlin.math.roundToInt
@@ -152,12 +153,15 @@ fun ThemesScreen(stores: Stores) {
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) { BigTitle("Themes", offset) }
-            items(Themes.all, key = { it.id }) { t ->
-                val on = t.id == prefs.theme
-                Column(Modifier.clip(RoundedCornerShape(28.dp)).background(card).selectable(on, role = Role.RadioButton) { stores.settings.update { copy(theme = t.id) } }.padding(8.dp)) {
-                    Box(Modifier.border(3.dp, if (on) accent else Color.Transparent, RoundedCornerShape(22.dp)).padding(5.dp).clip(RoundedCornerShape(17.dp))) { ThemeThumb(t, if (on) prefs.accent else 0, prefs.borders) }
-                    Text(t.name, Modifier.padding(start = 10.dp, top = 8.dp, end = 6.dp), color = if (on) accent else MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-                    Text(t.about, Modifier.padding(start = 10.dp, end = 6.dp, bottom = 8.dp), color = muted, fontSize = 13.sp, lineHeight = 17.sp, minLines = 2)
+            Family.entries.forEach { family ->
+                item(key = family.name, span = { GridItemSpan(maxLineSpan) }) { GroupTitle(family.title) }
+                items(Themes.all.filter { it.family == family }, key = { it.id }) { t ->
+                    val on = t.id == prefs.theme
+                    Column(Modifier.clip(RoundedCornerShape(28.dp)).background(card).selectable(on, role = Role.RadioButton) { stores.settings.update { copy(theme = t.id) } }.padding(8.dp)) {
+                        Box(Modifier.border(3.dp, if (on) accent else Color.Transparent, RoundedCornerShape(22.dp)).padding(5.dp).clip(RoundedCornerShape(17.dp))) { ThemeThumb(t, if (on) prefs.accent else 0, prefs.borders) }
+                        Text(t.name, Modifier.padding(start = 10.dp, top = 8.dp, end = 6.dp), color = if (on) accent else MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                        Text(t.about, Modifier.padding(start = 10.dp, end = 6.dp, bottom = 8.dp), color = muted, fontSize = 13.sp, lineHeight = 17.sp, minLines = 2)
+                    }
                 }
             }
             item(span = { GridItemSpan(maxLineSpan) }) {

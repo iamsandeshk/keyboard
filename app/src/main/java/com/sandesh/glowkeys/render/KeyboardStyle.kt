@@ -34,6 +34,10 @@ interface KeyboardStyle {
     fun pressLevel(ms: Float): Float = 1f
     /** Label travel in dp when fully pressed. */
     val sinkDp: Float get() = 0f
+    /** How far labels sit above the middle of the key, for caps that stand on visible sides. */
+    val raiseDp: Float get() = 0f
+    /** Whether popups need an accent outline to stand apart from the keys below. */
+    val popupOutlined: Boolean get() = !popupLit
     /** Whether key popups use the lit, pressed artwork. */
     val popupLit: Boolean get() = false
     /** True when key colour depends on [Key.slot]. */
@@ -59,21 +63,29 @@ internal fun Canvas.fillGradient(r: RectF, radius: Float, top: Int, bottom: Int)
     drawRoundRect(r, radius, radius, p)
 }
 
-class ThemeSpec(val id: String, val name: String, val about: String, val dark: Boolean, val defaultAccent: Int, private val make: (Int) -> KeyboardStyle) {
+enum class Family(val title: String) { SOLID("3D"), NEON("Neon"), QUIET("Glass and flat") }
+
+class ThemeSpec(val id: String, val family: Family, val name: String, val about: String, val dark: Boolean, val defaultAccent: Int, private val make: (Int) -> KeyboardStyle) {
     fun style(accent: Int = 0): KeyboardStyle = make(if (accent == 0) defaultAccent else accent or (0xFF shl 24))
 }
 
 object Themes {
     val all = listOf(
-        ThemeSpec("neon-dark", "Neon Glow", "Lit glass tubes on a dark panel", true, Color.rgb(0, 102, 255)) { NeonStyle(true, it) },
-        ThemeSpec("neon-light", "Neon Day", "The same tubes on a bright panel", false, Color.rgb(0, 102, 255)) { NeonStyle(false, it) },
-        ThemeSpec("neon-aurora", "Neon Aurora", "Tubes shift from cyan to violet to pink", true, Color.rgb(124, 77, 255)) { NeonStyle(true, it, aurora = true) },
-        ThemeSpec("soft-light", "Soft 3D", "Glossy raised keys from your calculator", false, Color.rgb(36, 114, 236)) { Soft3dStyle(false, it) },
-        ThemeSpec("soft-dark", "Soft 3D Night", "Raised graphite keys", true, Color.rgb(36, 114, 236)) { Soft3dStyle(true, it) },
-        ThemeSpec("glass", "Frosted Glass", "Clear keys over a colour wash", true, Color.rgb(92, 84, 235)) { GlassStyle(it) },
-        ThemeSpec("retro", "Retro Caps", "Sculpted keycaps from an old desktop", false, Color.rgb(222, 92, 40)) { RetroStyle(it) },
-        ThemeSpec("clean-light", "Clean", "Flat and quiet", false, Color.rgb(26, 105, 214)) { CleanStyle(false, it) },
-        ThemeSpec("clean-dark", "Clean Night", "Flat, quiet and dark", true, Color.rgb(122, 176, 255)) { CleanStyle(true, it) },
+        ThemeSpec("neon-dark", Family.NEON, "Neon Glow", "Lit glass tubes on a dark panel", true, Color.rgb(0, 102, 255)) { NeonStyle(true, it) },
+        ThemeSpec("neon-light", Family.NEON, "Neon Day", "The same tubes on a bright panel", false, Color.rgb(0, 102, 255)) { NeonStyle(false, it) },
+        ThemeSpec("neon-aurora", Family.NEON, "Neon Aurora", "Tubes shift from cyan to violet to pink", true, Color.rgb(124, 77, 255)) { NeonStyle(true, it, aurora = true) },
+        ThemeSpec("jelly", Family.SOLID, "Jelly", "Wet, see-through sweets in six flavours", false, Color.rgb(214, 48, 124)) { JellyStyle(it) },
+        ThemeSpec("lacquer", Family.SOLID, "Black Gold", "Polished black keys framed in gold", true, Color.rgb(212, 164, 66)) { LacquerStyle(it) },
+        ThemeSpec("steel", Family.SOLID, "Brushed Steel", "Machined metal with a dished top", true, Color.rgb(20, 112, 220)) { SteelStyle(it) },
+        ThemeSpec("clay", Family.SOLID, "Clay", "Soft, puffy and matte", false, Color.rgb(226, 72, 96)) { ClayStyle(it) },
+        ThemeSpec("blocks", Family.SOLID, "Toy Blocks", "Thick bricks with a long push", true, Color.rgb(255, 200, 24)) { BlockStyle(it) },
+        ThemeSpec("wood", Family.SOLID, "Wood", "Maple and walnut tiles each with its own grain", true, Color.rgb(34, 112, 78)) { WoodStyle(it) },
+        ThemeSpec("soft-light", Family.SOLID, "Soft 3D", "Glossy raised keys from your calculator", false, Color.rgb(36, 114, 236)) { Soft3dStyle(false, it) },
+        ThemeSpec("soft-dark", Family.SOLID, "Soft 3D Night", "Raised graphite keys", true, Color.rgb(36, 114, 236)) { Soft3dStyle(true, it) },
+        ThemeSpec("retro", Family.SOLID, "Retro Caps", "Sculpted keycaps from an old desktop", false, Color.rgb(222, 92, 40)) { RetroStyle(it) },
+        ThemeSpec("glass", Family.QUIET, "Frosted Glass", "Clear keys over a colour wash", true, Color.rgb(92, 84, 235)) { GlassStyle(it) },
+        ThemeSpec("clean-light", Family.QUIET, "Clean", "Flat and quiet", false, Color.rgb(26, 105, 214)) { CleanStyle(false, it) },
+        ThemeSpec("clean-dark", Family.QUIET, "Clean Night", "Flat, quiet and dark", true, Color.rgb(122, 176, 255)) { CleanStyle(true, it) },
     )
     fun byId(id: String) = all.find { it.id == id } ?: all[0]
 }

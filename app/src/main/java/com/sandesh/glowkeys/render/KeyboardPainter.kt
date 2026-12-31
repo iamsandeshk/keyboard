@@ -96,7 +96,7 @@ class KeyboardPainter(val layout: KeyboardLayout, val style: KeyboardStyle, priv
             c.drawRoundRect(RectF(f.rect).apply { inset(density, density) }, radius, radius, p)
             if (style.popupLit) style.under(c, f)
             style.body(c, f)
-            if (!style.popupLit) {
+            if (style.popupOutlined) {
                 p.style = Paint.Style.STROKE
                 p.strokeWidth = 1.5f * density
                 p.color = style.panel.accent
@@ -156,7 +156,7 @@ class KeyboardPainter(val layout: KeyboardLayout, val style: KeyboardStyle, priv
         text.typeface = medium
         text.textSize = 27f * density
         text.color = style.labelColor(KeyRole.CHARACTER, style.popupLit)
-        c.drawText(cased(key.label ?: key.text, upper), r.centerX(), r.centerY() + text.textSize * .33f, text)
+        c.drawText(cased(key.label ?: key.text, upper), r.centerX(), r.centerY() - style.raiseDp * density + text.textSize * .33f, text)
     }
 
     fun drawAlternates(c: Canvas, a: Alternates, selected: Int) {
@@ -166,15 +166,16 @@ class KeyboardPainter(val layout: KeyboardLayout, val style: KeyboardStyle, priv
         text.typeface = medium
         text.textSize = 22f * density
         val ink = style.labelColor(KeyRole.CHARACTER, style.popupLit)
+        val mid = a.bounds.centerY() - style.raiseDp * density
         a.options.forEachIndexed { i, s ->
             val cx = a.bounds.left + a.cell * (i + .5f)
             if (i == selected) {
                 fill.color = ink
                 val half = minOf(a.cell / 2 - 2 * density, 17f * density)
-                c.drawRoundRect(cx - half, a.bounds.centerY() - 17f * density, cx + half, a.bounds.centerY() + 17f * density, 9f * density, 9f * density, fill)
+                c.drawRoundRect(cx - half, mid - 17f * density, cx + half, mid + 17f * density, 9f * density, 9f * density, fill)
             }
             text.color = if (i == selected) readableOn(ink) else ink
-            c.drawText(s, cx, a.bounds.centerY() + text.textSize * .34f, text)
+            c.drawText(s, cx, mid + text.textSize * .34f, text)
         }
     }
 
@@ -188,7 +189,7 @@ class KeyboardPainter(val layout: KeyboardLayout, val style: KeyboardStyle, priv
         val scale = (key.face.height() / density / if (disc) 58f else 46f).coerceIn(.72f, 1.1f)
         val lift = if (disc && key.hint != null) 5f * density * scale else 0f
         val cx = key.face.centerX()
-        val cy = key.face.centerY() + style.sinkDp * density * level - lift
+        val cy = key.face.centerY() + (style.sinkDp * level - style.raiseDp) * density - lift
         if (key.icon != null) {
             if (glow != 0) line.setShadowLayer(3f * density, 0f, 0f, glow) else line.clearShadowLayer()
             drawIcon(c, key.icon, cx, cy, (if (disc) 27f else 22f) * scale, color, 2f)
@@ -214,7 +215,7 @@ class KeyboardPainter(val layout: KeyboardLayout, val style: KeyboardStyle, priv
             text.textSize = density * scale * (if (disc) 10f else 9f)
             text.color = alpha(color, .82f)
             if (disc) c.drawText(key.hint, cx, cy + 22f * density * scale, text)
-            else c.drawText(key.hint, key.face.right - 10.5f * density, key.face.top + 15.5f * density * scale, text)
+            else c.drawText(key.hint, key.face.right - 10.5f * density, key.face.top + (15.5f * scale - style.raiseDp * .7f) * density, text)
         }
     }
 

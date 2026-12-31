@@ -5,7 +5,7 @@ An Android keyboard in Kotlin and Jetpack Compose. Works offline: it has no inte
 ## What it does
 
 - **Typing (English):** suggestions, next words, autocorrect with undo, letter popups, long-press accents, emoji, number pads, space-bar cursor control, slide on delete to remove words
-- **Themes:** nine, with a custom accent colour, key height, key borders, number row and one-handed mode
+- **Themes:** fifteen (3D, neon, glass and flat), with a custom accent colour, key height, key borders, number row and one-handed mode
 - **Tools:** calculator, inline sums (`12*4=`), unit and currency converter with your own rates, clipboard shelf, text shortcuts (`;date`), notes, text editing pad
 - **Privacy:** learns nothing and stores no clipboard in password or no-learning fields; learned words can be erased
 
