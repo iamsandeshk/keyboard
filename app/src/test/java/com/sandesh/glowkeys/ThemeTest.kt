@@ -71,6 +71,12 @@ class ThemeTest {
         }
     }
 
+    @Test fun passwordsOfferNoHiddenAccents() {
+        val keys = Layouts.build(spec(Board.LETTERS).copy(accents = false)).keys.filter { it.text.length == 1 && it.text[0] in 'a'..'z' }
+        assertEquals(26, keys.size)
+        keys.forEach { k -> assertTrue(k.text, k.alternates.all { it[0].isDigit() }) }
+    }
+
     @Test fun boardsShareOneHeight() =
         assertEquals(1, listOf(Board.LETTERS, Board.SYMBOLS, Board.SYMBOLS_MORE, Board.NUMBERS, Board.PHONE).map { Layouts.build(spec(it)).height }.toSet().size)
 

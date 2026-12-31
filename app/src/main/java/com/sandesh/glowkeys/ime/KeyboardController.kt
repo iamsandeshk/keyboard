@@ -86,6 +86,9 @@ class KeyboardController(private val host: Host, val stores: Stores) {
     /** Nothing personal is read or written in private fields. */
     val isPrivate get() = field.policy.isPrivate
 
+    /** Popups here would show each character to people nearby. */
+    val isPassword get() = isPrivate && !field.policy.composes && capture == null
+
     fun start(field: Field, restarting: Boolean) {
         this.field = field
         if (!restarting) {

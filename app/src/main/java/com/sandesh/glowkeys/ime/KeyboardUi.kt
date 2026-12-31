@@ -52,9 +52,11 @@ fun KeyboardUi(controller: KeyboardController, painters: PainterCache) {
     val window = LocalWindowInfo.current.containerSize.width.takeIf { it > 0 } ?: (LocalConfiguration.current.screenWidthDp * density).toInt()
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val full = prefs.hand == Hand.FULL
+    val hidden = controller.isPassword
     val spec = BoardSpec(
         controller.board, if (full) window else (window * .82f).toInt(), density, prefs.keyHeight, landscape, prefs.numberRow, controller.field.kind,
         if (controller.capture == null) controller.field.enter else if (controller.capture is Capture.ClipSearch) KeyIcon.DONE else KeyIcon.ENTER,
+        accents = !hidden,
     )
     val keysHeight = (Layouts.keysHeightDp(spec) + 6).dp
     CompositionLocalProvider(LocalPanel provides style.panel) {
@@ -75,7 +77,7 @@ fun KeyboardUi(controller: KeyboardController, painters: PainterCache) {
                 Row(Modifier.fillMaxWidth()) {
                     if (prefs.hand == Hand.RIGHT) HandBar(controller, Modifier.weight(1f).height((Layouts.STRIP_DP + 6).dp + keysHeight))
                     KeyboardSurface(
-                        painter, listener, popups = prefs.popups && !controller.field.policy.hidesPopups(controller),
+                        painter, listener, popups = prefs.popups && !hidden,
                         strip = { controller.strip }, upper = { controller.shift != Shift.OFF }, litShift = { controller.shift == Shift.LOCK },
                     )
                     if (prefs.hand == Hand.LEFT) HandBar(controller, Modifier.weight(1f).height((Layouts.STRIP_DP + 6).dp + keysHeight))
@@ -84,9 +86,6 @@ fun KeyboardUi(controller: KeyboardController, painters: PainterCache) {
         }
     }
 }
-
-/** Popups would show each password character to people nearby. */
-private fun com.sandesh.glowkeys.core.FieldPolicy.hidesPopups(c: KeyboardController) = isPrivate && !composes && c.capture == null
 
 private class BoardListener(private val c: KeyboardController) : KeyListener {
     override fun down(key: Key?) = c.feedback(key?.code)

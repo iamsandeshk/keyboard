@@ -176,6 +176,7 @@ class TypingTest {
         assertTrue(s.nextWords("thank").contains("you"))
         assertTrue(s.nextWords("zzzz").isEmpty())
         assertFalse(s.forWord("shi", null).words.any { it.startsWith("shit") })
+        assertFalse("xxx" in s.forWord("x", null).words)
         assertNull("rude words are never corrected", s.forWord("shit", null).correction)
     }
 

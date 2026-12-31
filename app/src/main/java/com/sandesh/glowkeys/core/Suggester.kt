@@ -93,6 +93,6 @@ class Suggester(private val dictionary: Dictionary, var learned: LearnedWords = 
 
 /** Words the keyboard will not volunteer. Typing them yourself is never blocked or corrected. */
 internal object Offensive {
-    private val stems = listOf("fuck", "shit", "cunt", "nigg", "fagg", "whore", "slut", "rapist", "porn", "bitch", "asshole", "retard")
+    private val stems = listOf("fuck", "shit", "cunt", "nigg", "fagg", "whore", "slut", "rapist", "porn", "bitch", "asshole", "retard", "xxx")
     fun hides(word: String, typed: String) = word != typed && stems.any { word.startsWith(it) || word.contains(it) && it.length > 4 }
 }

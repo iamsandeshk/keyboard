@@ -16,6 +16,8 @@ data class BoardSpec(
     val numberRow: Boolean = false,
     val field: FieldKind = FieldKind.TEXT,
     val enter: KeyIcon = KeyIcon.ENTER,
+    /** Off in password fields, where holding a key too long would slip in an accent nobody can see. */
+    val accents: Boolean = true,
 )
 
 object Layouts {
@@ -72,7 +74,7 @@ object Layouts {
     private fun letters(s: BoardSpec): List<List<Spec>> {
         fun letter(c: Char, number: Char?) = Spec(
             c.toString(), hint = number?.toString(),
-            alternates = listOfNotNull(number?.toString()) + ACCENTS[c].orEmpty().map(Char::toString),
+            alternates = listOfNotNull(number?.toString()) + (if (s.accents) ACCENTS[c].orEmpty().map(Char::toString) else emptyList()),
         )
         val beside = when (s.field) {
             FieldKind.TEXT -> plain(",")
