@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.GlowKeys" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/launch</item>
+        <item name="android:colorBackground">@color/launch</item>
+    </style>
+    <color name="launch">#F1F2F6</color>
+    <color name="icon_back">#090E1B</color>
+</resources>
